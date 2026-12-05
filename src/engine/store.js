@@ -30,7 +30,7 @@ class EnergexStore {
       preferences: {
         hoursPerDayForProjection: 8,
         co2GramsPerKwh: 150, // Grid average ~150g CO2/kWh
-        minimizeToTray: true,
+        minimizeToTray: false,
         language: 'en',
       },
       dailyHistory: {}, // { 'YYYY-MM-DD': { kwh, cost, secondsOn, peakWatts, wattsSum, samples } }

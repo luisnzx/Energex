@@ -191,10 +191,12 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   mainWindow.on('close', (event) => {
-    const minimizeToTray = store?.getConfig()?.preferences?.minimizeToTray ?? true;
+    const minimizeToTray = store?.getConfig()?.preferences?.minimizeToTray ?? false;
     if (!isQuitting && minimizeToTray) {
       event.preventDefault();
       mainWindow.hide();
+    } else {
+      isQuitting = true;
     }
   });
 }
