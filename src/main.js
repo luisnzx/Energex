@@ -135,6 +135,7 @@ async function runTelemetryTick() {
     cachedTopApps = await probeTopEnergyApps({
       cpuWatts: powerResult.breakdown.cpuWatts,
       cpuIdleWatts: Number(config.hardware.cpuIdleWatts) || 14,
+      cpuTdpWatts: Number(config.hardware.cpuTdpWatts) || 65,
       gpuWatts: powerResult.breakdown.gpuWatts,
       gpuIdleWatts: Number(config.hardware.gpuIdleWatts) || 0,
       cpuCores: prevCpu.count,
