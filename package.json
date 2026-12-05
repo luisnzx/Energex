@@ -1,0 +1,49 @@
+{
+  "name": "energex",
+  "version": "1.0.0",
+  "description": "Monitor de consumo eléctrico y coste en tiempo real para PC",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node scripts/launch.js",
+    "test": "node tests/powerEngine.test.js",
+    "build": "electron-builder"
+  },
+  "build": {
+    "appId": "com.energex.app",
+    "productName": "Energex",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Energex"
+    }
+  },
+  "keywords": [
+    "energy",
+    "power",
+    "electricity",
+    "cost",
+    "electron"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
+  }
+}

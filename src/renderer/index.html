@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>Energex</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+        </svg>
+        <span class="brand-name">Energex</span>
+        <span class="divider">·</span>
+        <span class="hw-label" id="cpu-model-label">Detectando equipo...</span>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="dashboard" data-i18n="tab_dashboard">Overview</button>
+        <button class="tab-btn" data-tab="history" data-i18n="tab_history">History</button>
+        <button class="tab-btn" data-tab="settings" data-i18n="tab_settings">Settings</button>
+      </nav>
+
+      <div class="tariff-status" id="tariff-pill" title="Tramo horario activo">
+        <span class="status-dot"></span>
+        <span class="tariff-period" id="tariff-period-text">--</span>
+        <span class="tariff-rate" id="tariff-rate-text">-- €/kWh</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- RESUMEN -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label" data-i18n="kpi_watts">Current Power</span>
+            <strong class="metric-value" id="kpi-watts">-- W</strong>
+            <span class="metric-sub" id="kpi-watts-sub">Today avg -- W · Peak -- W</span>
+          </div>
+
+          <div class="metric">
+            <span class="metric-label" data-i18n="kpi_cost_hr">Cost per Hour</span>
+            <strong class="metric-value" id="kpi-cost-hour">-- €/h</strong>
+            <span class="metric-sub" id="kpi-session-sub">Session -- € · 00:00:00</span>
+          </div>
+
+          <div class="metric">
+            <span class="metric-label" data-i18n="kpi_today">Today</span>
+            <strong class="metric-value" id="kpi-today-cost">-- €</strong>
+            <span class="metric-sub" id="kpi-today-sub">-- kWh · --</span>
+          </div>
+
+          <div class="metric">
+            <span class="metric-label" data-i18n="kpi_month">This Month</span>
+            <strong class="metric-value" id="kpi-month-cost">-- €</strong>
+            <span class="metric-sub" id="kpi-month-sub">-- kWh · -- kg CO₂</span>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h2 data-i18n="live_title">Real-time consumption</h2>
+                <span class="panel-note" data-i18n="live_note">Last 60 seconds (AC wall)</span>
+              </div>
+              <div class="chart-meta">
+                <span id="chart-min">Min --</span>
+                <span id="chart-avg">Avg --</span>
+                <span id="chart-max">Max --</span>
+              </div>
+            </div>
+            <canvas id="live-chart" height="210"></canvas>
+          </div>
+
+          <div class="panel breakdown-panel">
+            <div class="panel-head">
+              <h2 data-i18n="breakdown_title">Breakdown</h2>
+              <span class="uptime-tag" id="uptime-badge">Uptime --</span>
+            </div>
+
+            <div class="breakdown-list">
+              <div class="bd-item">
+                <div class="bd-row">
+                  <span>CPU <span class="muted" id="cpu-load-text">0%</span></span>
+                  <span class="bd-val" id="bd-cpu">-- W</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="bar-cpu"></div></div>
+              </div>
+
+              <div class="bd-item">
+                <div class="bd-row">
+                  <span>GPU <span class="muted"><span id="gpu-load-text">0%</span> · <span id="gpu-source-text">est.</span></span></span>
+                  <span class="bd-val" id="bd-gpu">-- W</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="bar-gpu"></div></div>
+              </div>
+
+              <div class="bd-item">
+                <div class="bd-row">
+                  <span><span data-i18n="bd_base">Board & RAM</span> <span class="muted" id="ram-text">--/-- GB</span></span>
+                  <span class="bd-val" id="bd-base">-- W</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="bar-base"></div></div>
+              </div>
+
+              <div class="bd-item">
+                <div class="bd-row">
+                  <span data-i18n="bd_ext">Monitors & peripherals</span>
+                  <span class="bd-val" id="bd-ext">-- W</span>
+                </div>
+                <div class="meter"><div class="meter-fill" id="bar-ext"></div></div>
+              </div>
+
+              <div class="bd-footer">
+                <span data-i18n="bd_psu">PSU conversion loss</span>
+                <span class="bd-val" id="bd-psu">-- W</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 14px;">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="apps_title">Top Energy-Consuming Apps (Real-Time)</h2>
+              <span class="panel-note" data-i18n="apps_note">Measured from real OS CPU time deltas &amp; RAM usage</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_app">Application</th>
+                  <th data-i18n="col_cpu">CPU</th>
+                  <th data-i18n="col_ram">RAM</th>
+                  <th data-i18n="col_watts">Est. Power</th>
+                  <th data-i18n="col_cost">Cost/h</th>
+                  <th class="num" data-i18n="col_impact">Impact</th>
+                </tr>
+              </thead>
+              <tbody id="apps-table-body">
+                <tr><td colspan="6" class="empty" data-i18n="apps_loading">Measuring per-app usage...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORIAL -->
+      <section class="tab-panel" id="tab-history">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="proj_title">Cost Projection</h2>
+              <span class="panel-note" data-i18n="proj_note">Calculated from current power and active tariff</span>
+            </div>
+            <label class="hours-input">
+              <span data-i18n="hours_day">Hours/day</span>
+              <input type="number" id="proj-hours-input" min="1" max="24" step="0.5" value="8" />
+            </label>
+          </div>
+
+          <div class="proj-strip">
+            <div class="proj-item">
+              <span class="metric-label"><span data-i18n="proj_day">Day</span> (<span class="proj-hours-lbl">8</span> h)</span>
+              <strong class="proj-val" id="proj-day">-- €</strong>
+            </div>
+            <div class="proj-item">
+              <span class="metric-label" data-i18n="proj_month">Month (30 d)</span>
+              <strong class="proj-val" id="proj-month">-- €</strong>
+            </div>
+            <div class="proj-item">
+              <span class="metric-label" data-i18n="proj_year">Year (365 d)</span>
+              <strong class="proj-val" id="proj-year">-- €</strong>
+            </div>
+            <div class="proj-item">
+              <span class="metric-label" data-i18n="proj_247">24/7 full month</span>
+              <strong class="proj-val" id="proj-always-on">-- €</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 data-i18n="hist_title">Last 14 Days</h2>
+              <span class="panel-note" data-i18n="hist_note">Automatic local log</span>
+            </div>
+            <button class="btn-ghost-danger" id="btn-reset-history" data-i18n="btn_clear_hist">Clear history</button>
+          </div>
+
+          <canvas id="history-chart" height="150"></canvas>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_date">Date</th>
+                  <th data-i18n="col_time">Time</th>
+                  <th data-i18n="col_energy">Energy</th>
+                  <th data-i18n="col_avg">Avg</th>
+                  <th data-i18n="col_peak">Peak</th>
+                  <th class="num" data-i18n="col_cost_total">Cost</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr><td colspan="6" class="empty">Aún no hay datos registrados.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="tariff_title">Electricity Tariff &amp; Preferences</h2>
+            </div>
+            <form id="tariff-form" class="form-stack">
+              <div class="field">
+                <label for="cfg-language" data-i18n="cfg_language">Language / Idioma</label>
+                <select id="cfg-language">
+                  <option value="en">English (Default)</option>
+                  <option value="es">Español</option>
+                  <option value="ru">Русский</option>
+                  <option value="zh">中文</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="cfg-tariff-mode" data-i18n="cfg_mode">Mode</label>
+                <select id="cfg-tariff-mode">
+                  <option value="2.0TD">España 2.0TD (Punta / Llano / Valle)</option>
+                  <option value="fixed">Tarifa Fija 24h</option>
+                </select>
+              </div>
+
+              <div class="field-row two">
+                <div class="field">
+                  <label for="cfg-currency-symbol" data-i18n="cfg_currency">Currency</label>
+                  <input type="text" id="cfg-currency-symbol" maxlength="4" value="€" />
+                </div>
+                <div class="field">
+                  <label for="cfg-fixed-rate" data-i18n="cfg_fixed_rate">Fixed Rate (kWh)</label>
+                  <input type="number" id="cfg-fixed-rate" step="0.001" min="0" />
+                </div>
+              </div>
+
+              <div class="field-row three" id="rates-20td-group">
+                <div class="field">
+                  <label for="cfg-rate-punta" data-i18n="cfg_punta">Peak (10-14, 18-22h)</label>
+                  <input type="number" id="cfg-rate-punta" step="0.001" min="0" />
+                </div>
+                <div class="field">
+                  <label for="cfg-rate-llano" data-i18n="cfg_llano">Mid (8-10, 14-18, 22-0h)</label>
+                  <input type="number" id="cfg-rate-llano" step="0.001" min="0" />
+                </div>
+                <div class="field">
+                  <label for="cfg-rate-valle" data-i18n="cfg_valle">Off-peak (0-8h + wknd)</label>
+                  <input type="number" id="cfg-rate-valle" step="0.001" min="0" />
+                </div>
+              </div>
+
+              <label class="check">
+                <input type="checkbox" id="cfg-minimize-tray" />
+                <span data-i18n="cfg_tray">Minimize to tray on close</span>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" data-i18n="save_tariff">Save Settings</button>
+                <span class="save-msg" id="save-tariff-msg"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-i18n="hw_title">Hardware Profile</h2>
+              <button type="button" class="btn-chip" id="btn-detect-hw" data-i18n="btn_detect_hw">Auto-detect Hardware</button>
+            </div>
+            <div class="panel-note" id="detected-hw-banner" style="margin-bottom: 10px;"></div>
+
+            <div class="presets">
+              <button type="button" class="btn-chip" data-preset="laptop" data-i18n="preset_laptop">Laptop</button>
+              <button type="button" class="btn-chip" data-preset="desktopOffice" data-i18n="preset_office">Office</button>
+              <button type="button" class="btn-chip" data-preset="desktopGaming" data-i18n="preset_gaming">Gaming</button>
+              <button type="button" class="btn-chip" data-preset="workstation" data-i18n="preset_workstation">Workstation</button>
+            </div>
+
+            <form id="hardware-form" class="form-stack">
+              <div class="field-row two">
+                <div class="field">
+                  <label for="cfg-cpu-idle" data-i18n="cfg_cpu_idle">CPU idle (W)</label>
+                  <input type="number" id="cfg-cpu-idle" min="1" max="150" step="1" />
+                </div>
+                <div class="field">
+                  <label for="cfg-cpu-tdp" data-i18n="cfg_cpu_tdp">CPU max TDP (W)</label>
+                  <input type="number" id="cfg-cpu-tdp" min="5" max="400" step="1" />
+                </div>
+              </div>
+
+              <div class="field-row two">
+                <div class="field">
+                  <label for="cfg-gpu-idle" data-i18n="cfg_gpu_idle">GPU idle (W)</label>
+                  <input type="number" id="cfg-gpu-idle" min="0" max="150" step="1" />
+                </div>
+                <div class="field">
+                  <label for="cfg-gpu-tdp" data-i18n="cfg_gpu_tdp">GPU max TDP (W)</label>
+                  <input type="number" id="cfg-gpu-tdp" min="0" max="600" step="1" />
+                </div>
+              </div>
+
+              <div class="field-row two">
+                <div class="field">
+                  <label for="cfg-base-watts" data-i18n="cfg_base_watts">Board, RAM &amp; SSD (W)</label>
+                  <input type="number" id="cfg-base-watts" min="0" max="200" step="1" />
+                </div>
+                <div class="field">
+                  <label for="cfg-psu-eff" data-i18n="cfg_psu_eff">PSU efficiency (%)</label>
+                  <input type="number" id="cfg-psu-eff" min="50" max="100" step="1" />
+                </div>
+              </div>
+
+              <div class="field-row two">
+                <div class="field">
+                  <label for="cfg-monitors-watts" data-i18n="cfg_monitors">Monitors (W)</label>
+                  <input type="number" id="cfg-monitors-watts" min="0" max="500" step="1" />
+                </div>
+                <div class="field">
+                  <label for="cfg-peripherals-watts" data-i18n="cfg_peripherals">Peripherals (W)</label>
+                  <input type="number" id="cfg-peripherals-watts" min="0" max="200" step="1" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="cfg-gpu-manual" data-i18n="cfg_gpu_manual">Manual GPU load % (empty = auto)</label>
+                <input type="number" id="cfg-gpu-manual" min="0" max="100" step="1" placeholder="Auto" />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" data-i18n="save_hw">Save Hardware</button>
+                <span class="save-msg" id="save-hw-msg"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
