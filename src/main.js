@@ -14,7 +14,8 @@ const {
 } = require('./engine/telemetry');
 const { EnergexStore } = require('./engine/store');
 
-app.commandLine.appendSwitch('js-flags', '--max-old-space-size=128');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=96');
+app.commandLine.appendSwitch('renderer-process-limit', '1');
 app.disableHardwareAcceleration();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -129,11 +130,13 @@ async function runTelemetryTick() {
     profile: config.hardware,
   });
 
-  // Probe top energy-consuming apps every 3s when window is visible
-  if (tickCounter % 3 === 1 && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+  // Probe top energy-consuming apps every 6s when window is visible
+  if (tickCounter % 3 === 1 && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()) {
     cachedTopApps = await probeTopEnergyApps({
       cpuWatts: powerResult.breakdown.cpuWatts,
+      cpuIdleWatts: Number(config.hardware.cpuIdleWatts) || 14,
       gpuWatts: powerResult.breakdown.gpuWatts,
+      gpuIdleWatts: Number(config.hardware.gpuIdleWatts) || 0,
       cpuCores: prevCpu.count,
     });
   }
@@ -277,7 +280,7 @@ app.whenReady().then(async () => {
 
   setInterval(() => {
     runTelemetryTick().catch(() => {});
-  }, 1000);
+  }, 2000);
 });
 
 app.on('before-quit', () => {

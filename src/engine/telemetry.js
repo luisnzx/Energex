@@ -271,7 +271,7 @@ function shutdownTelemetry() {
  * Probes real per-app CPU time deltas and RAM usage via a single persistent PowerShell worker
  * (no repeated process spawning) and estimates real per-app Wattage share.
  */
-async function probeTopEnergyApps({ cpuWatts = 0, gpuWatts = 0, cpuCores = os.cpus().length } = {}) {
+async function probeTopEnergyApps({ cpuWatts = 0, cpuIdleWatts = 14, gpuWatts = 0, gpuIdleWatts = 0, cpuCores = os.cpus().length } = {}) {
   const cmd =
     "Get-Process | Where-Object { $_.Id -gt 4 -and $_.ProcessName -ne 'Idle' } | " +
     "Select-Object @{n='n';e={$_.ProcessName}},@{n='id';e={$_.Id}},@{n='c';e={[math]::Round([double]$_.CPU,3)}},@{n='m';e={[math]::Round($_.WorkingSet64/1MB,1)}} | " +
@@ -321,15 +321,17 @@ async function probeTopEnergyApps({ cpuWatts = 0, gpuWatts = 0, cpuCores = os.cp
   prevProcCpuMap = nextMap;
   prevProcSampleTs = now;
 
-  const allocatableWatts = Math.max(0, cpuWatts + gpuWatts * 0.65);
+  const dynamicCpuWatts = Math.max(0, cpuWatts - cpuIdleWatts);
+  const dynamicGpuWatts = Math.max(0, gpuWatts - gpuIdleWatts) * 0.5;
+  const activeWatts = dynamicCpuWatts + dynamicGpuWatts;
   const apps = Array.from(byApp.values()).map((a) => {
-    const cpuShare = totalDeltaCpu > 0.1 ? a.cpuPercent / totalDeltaCpu : 0;
+    const cpuRatio = Math.min(1, a.cpuPercent / 100);
     const ramShare = totalMemMB > 0 ? a.memMB / totalMemMB : 0;
-    const estWatts = allocatableWatts * (cpuShare * 0.85 + ramShare * 0.15);
+    const estWatts = activeWatts * (totalDeltaCpu > 0.2 ? (a.cpuPercent / Math.max(totalDeltaCpu, 10)) : cpuRatio) + ramShare * 2.5;
     let impact = 'low';
-    if (a.cpuPercent >= 15 || estWatts >= 12) impact = 'very_high';
-    else if (a.cpuPercent >= 5 || estWatts >= 5) impact = 'high';
-    else if (a.cpuPercent >= 1.5 || estWatts >= 1.5) impact = 'moderate';
+    if (a.cpuPercent >= 20 || estWatts >= 15) impact = 'very_high';
+    else if (a.cpuPercent >= 8 || estWatts >= 6) impact = 'high';
+    else if (a.cpuPercent >= 2.5 || estWatts >= 2.5) impact = 'moderate';
 
     return {
       name: a.name,
