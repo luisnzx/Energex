@@ -36,6 +36,7 @@ let isQuitting = false;
 let prevCpu = captureCpuTimes();
 let lastTickTime = Date.now();
 let cachedGpuInfo = null;
+let nvidiaProbeDisabled = false;
 let cachedTopApps = [];
 let tickCounter = 0;
 
@@ -113,9 +114,12 @@ async function runTelemetryTick() {
   const cpuLoadPercent = calculateCpuUsage(prevCpu, currCpu);
   prevCpu = currCpu;
 
-  // Probe GPU every 5 seconds to keep overhead near zero
-  if (tickCounter % 5 === 0) {
+  // Probe GPU every 5 ticks (10s); stop probing if nvidia-smi is not present
+  if (tickCounter % 5 === 0 && !nvidiaProbeDisabled) {
     cachedGpuInfo = await probeNvidiaGpu();
+    if (cachedGpuInfo === null && tickCounter === 0) {
+      nvidiaProbeDisabled = true;
+    }
   }
   tickCounter += 1;
 
